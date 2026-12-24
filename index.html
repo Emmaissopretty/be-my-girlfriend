@@ -23,8 +23,12 @@ button:focus-visible{outline:4px solid var(--berry);outline-offset:3px}
 .quiet{background:none;border:0;text-decoration:underline;font-size:1.05rem}
 .heart{position:fixed;top:-40px;pointer-events:none;animation:fall 4s linear forwards}
 #sound{position:fixed;right:8px;bottom:8px;margin:0;font-size:1.1rem}
+.spark{position:fixed;pointer-events:none;font-size:1.2rem;animation:pop .7s ease-out forwards}
+@keyframes pop{to{transform:translate(var(--x),var(--y)) scale(1.6);opacity:0}}
+.scratch{position:relative;width:100%;height:110px;display:grid;place-items:center;border:3px dashed var(--ink);border-radius:14px;overflow:hidden;font:700 1.5rem monospace;overflow-wrap:anywhere;padding:8px}
+.scratch canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.heart{display:none}button{transition:none}}
+@media (prefers-reduced-motion:reduce){.heart,.spark{display:none}button{transition:none}}
 </style>
 </head>
 <body>
@@ -92,10 +96,39 @@ function ask(){
 const later = () => show("🦦🤍", "That's okay", "Take all the time you need. I'm really glad I asked.",
   [["Back to the question", ask]]);
 
+// The code comes from the link (after #code=), so it is never saved in this file
+function scratchCard(){
+  const found = location.hash.match(/^#code=(.+)$/);
+  const card = document.createElement("div");
+  card.className = "scratch";
+  card.textContent = found ? decodeURIComponent(found[1]) : atob("UkFZWFZOUjRBV0dGNjJRN1dZ");
+  const c = document.createElement("canvas");
+  c.width = 300; c.height = 110;
+  card.append(c);
+  $("buttons").append(card);
+  const g = c.getContext("2d");
+  g.fillStyle = "#e4477a"; g.fillRect(0, 0, 300, 110);
+  g.fillStyle = "#fff"; g.font = "bold 24px sans-serif"; g.textAlign = "center";
+  g.fillText("Scratch me 🦦", 150, 63);
+  g.globalCompositeOperation = "destination-out";
+  const cleared = new Set();
+  function scratch(e){
+    const r = c.getBoundingClientRect();
+    const x = (e.clientX - r.left) * 300 / r.width;
+    const y = (e.clientY - r.top) * 110 / r.height;
+    g.beginPath(); g.arc(x, y, 18, 0, Math.PI * 2); g.fill();
+    if (x >= 0 && x < 300 && y >= 0 && y < 110) cleared.add(Math.floor(x / 30) + "," + Math.floor(y / 22));
+    if (cleared.size > 30) c.remove();  // most of it scratched
+  }
+  c.onpointerdown = e => { c.setPointerCapture(e.pointerId); scratch(e); };
+  c.onpointermove = e => { if (e.buttons) scratch(e); };
+}
+
 function yes(){
   soundBtn.hidden = false;
   music.play().catch(() => {});
-  show("🦦💖🦦", "Yay!!", `You just made ${YOUR_NAME} the happiest person ever. Screenshot this and send it to me!`, []);
+  show("🦦💖🦦", "Yay!!", `You just made ${YOUR_NAME} the happiest person ever. Screenshot this and send it to me! Then scratch for your surprise.`, []);
+  scratchCard();
   for (let i = 0; i < 60; i++){
     const h = document.createElement("span");
     h.className = "heart";
@@ -116,6 +149,22 @@ music.onplay = music.onpause = label;
 music.onerror = label;
 if (music.error) label();
 soundBtn.onclick = () => music.paused ? music.play().catch(() => {}) : music.pause();
+
+// Heart sparkles wherever she taps
+document.addEventListener("pointerdown", e => {
+  for (let i = 0; i < 8; i++){
+    const s = document.createElement("span");
+    const angle = i * Math.PI / 4;
+    s.className = "spark";
+    s.textContent = ["💖","✨","💕","✨"][i % 4];
+    s.style.left = e.clientX - 10 + "px";
+    s.style.top = e.clientY - 12 + "px";
+    s.style.setProperty("--x", Math.cos(angle) * 55 + "px");
+    s.style.setProperty("--y", Math.sin(angle) * 55 + "px");
+    document.body.append(s);
+    setTimeout(() => s.remove(), 700);
+  }
+});
 
 start();
 </script>
