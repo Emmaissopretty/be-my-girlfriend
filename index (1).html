@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A letter for you 💌</title>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#cfe4ff;--paper:#fffdf8;--ink:#3b2a4a;--berry:#e4477a;--butter:#ffe28a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;overflow-x:hidden;
+  font:1.35rem/1.5 Gaegu,"Comic Sans MS",cursive;color:var(--ink);text-align:center;
+  background-color:#ffd6e7;
+  background-image:url("background.png"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110'%3E%3Ctext x='10' y='42' font-size='30'%3E🦦%3C/text%3E%3Ctext x='66' y='97' font-size='22'%3E💗%3C/text%3E%3C/svg%3E")}
+main{width:min(420px,100%);background:var(--paper);border:3px solid var(--ink);border-radius:18px;
+  box-shadow:8px 8px 0 var(--ink);padding:32px 22px}
+h1{font-size:2.1rem;line-height:1.15;margin:12px 0}
+.face{font-size:5rem;line-height:1.2}
+button{font:700 1.3rem Gaegu,"Comic Sans MS",cursive;color:var(--ink);background:var(--butter);
+  border:3px solid var(--ink);border-radius:99px;padding:8px 26px;margin:8px;cursor:pointer;transition:transform .2s}
+button:focus-visible{outline:4px solid var(--berry);outline-offset:3px}
+.yes{background:var(--berry);color:#fff}
+.quiet{background:none;border:0;text-decoration:underline;font-size:1.05rem}
+.heart{position:fixed;top:-40px;pointer-events:none;animation:fall 4s linear forwards}
+#sound{position:fixed;right:8px;bottom:8px;margin:0;font-size:1.1rem}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.heart{display:none}button{transition:none}}
+</style>
+</head>
+<body>
+<main aria-live="polite">
+  <div class="face" id="face"></div>
+  <h1 id="title"></h1>
+  <p id="text"></p>
+  <div id="buttons"></div>
+</main>
+
+<audio id="music" src="sound.mp3" loop preload="auto"></audio>
+<button id="sound" type="button">🔇 Sound off</button>
+
+<script>
+// ===== EDIT THESE =====
+const HER_NAME = "Emma";
+const YOUR_NAME = "TJ";
+const REASONS = [
+  "Your laugh makes my whole day better.",
+  "Talking to you is my favorite part of the day.",
+  "Your beautiful face and cute noises <3"
+];
+// ======================
+
+const $ = id => document.getElementById(id);
+
+function show(face, title, text, buttons){
+  $("face").textContent = face;
+  $("title").textContent = title;
+  $("text").textContent = text;
+  $("buttons").replaceChildren(...buttons.map(([label, action, cls]) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.className = cls || "";
+    b.onclick = e => action(e.currentTarget);
+    return b;
+  }));
+}
+
+const start = () => show("🦦💌", `Hey ${HER_NAME}!`, "You've got a letter.", [["Open it", () => reason(0)]]);
+
+function reason(i){
+  if (i === REASONS.length) return ask();
+  show(["🦦","🦦💕","🦦✨"][i % 3], "Something I like about you", REASONS[i],
+    [[i < REASONS.length - 1 ? "Tell me more" : "One last thing…", () => reason(i + 1)]]);
+}
+
+function ask(){
+  let tries = 0;
+  const pleas = ["Are you sure? 🥺","What if I bring snacks?","I'll share my fries","Pretty please?"];
+  show("🦦🥺", "Will you be my girlfriend?", "Choose carefully (but the pink one is nice).", [
+    ["Yes! 💖", yes, "yes"],
+    ["No", no => {
+      if (tries < pleas.length){
+        no.textContent = pleas[tries++];
+        const yesBtn = document.querySelector(".yes");
+        yesBtn.style.transform = `scale(${1 + tries * .12})`;
+        no.style.transform = `translate(${tries % 2 ? 40 : -40}px, ${tries * 8}px)`;
+      } else later();
+    }],
+    ["I need to think about it", later, "quiet"]
+  ]);
+}
+
+const later = () => show("🦦🤍", "That's okay", "Take all the time you need. I'm really glad I asked.",
+  [["Back to the question", ask]]);
+
+function yes(){
+  show("🦦💖🦦", "Yay!!", `You just made ${YOUR_NAME} the happiest person ever. Screenshot this and send it to me!`, []);
+  for (let i = 0; i < 60; i++){
+    const h = document.createElement("span");
+    h.className = "heart";
+    h.textContent = ["💖","🦦","🌸"][i % 3];
+    h.style.left = Math.random() * 100 + "vw";
+    h.style.animationDelay = Math.random() * 2 + "s";
+    document.body.append(h);
+    setTimeout(() => h.remove(), 6500);
+  }
+}
+
+// Looping sound: starts on her first tap, since browsers block autoplay
+const music = document.getElementById("music");
+const soundBtn = document.getElementById("sound");
+const label = () => soundBtn.textContent = music.error ? "⚠️ sound.mp3 not found" : music.paused ? "🔇 Sound off" : "🔊 Sound on";
+music.volume = 0.5;
+music.onplay = music.onpause = label;
+music.onerror = label;
+if (music.error) label();
+soundBtn.onclick = () => music.paused ? music.play().catch(() => {}) : music.pause();
+document.addEventListener("click", e => {
+  if (e.target !== soundBtn) music.play().catch(() => {});
+}, { once: true });
+
+start();
+</script>
+</body>
+</html>
