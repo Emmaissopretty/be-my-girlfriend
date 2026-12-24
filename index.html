@@ -36,7 +36,7 @@ button:focus-visible{outline:4px solid var(--berry);outline-offset:3px}
 </main>
 
 <audio id="music" src="sound.mp3" loop preload="auto"></audio>
-<button id="sound" type="button">🔇 Sound off</button>
+<button id="sound" type="button" hidden>🔇 Sound off</button>
 
 <script>
 // ===== EDIT THESE =====
@@ -93,6 +93,8 @@ const later = () => show("🦦🤍", "That's okay", "Take all the time you need.
   [["Back to the question", ask]]);
 
 function yes(){
+  soundBtn.hidden = false;
+  music.play().catch(() => {});
   show("🦦💖🦦", "Yay!!", `You just made ${YOUR_NAME} the happiest person ever. Screenshot this and send it to me!`, []);
   for (let i = 0; i < 60; i++){
     const h = document.createElement("span");
@@ -105,7 +107,7 @@ function yes(){
   }
 }
 
-// Looping sound: starts on her first tap, since browsers block autoplay
+// Looping sound: starts only when she taps Yes
 const music = document.getElementById("music");
 const soundBtn = document.getElementById("sound");
 const label = () => soundBtn.textContent = music.error ? "⚠️ sound.mp3 not found" : music.paused ? "🔇 Sound off" : "🔊 Sound on";
@@ -114,9 +116,6 @@ music.onplay = music.onpause = label;
 music.onerror = label;
 if (music.error) label();
 soundBtn.onclick = () => music.paused ? music.play().catch(() => {}) : music.pause();
-document.addEventListener("click", e => {
-  if (e.target !== soundBtn) music.play().catch(() => {});
-}, { once: true });
 
 start();
 </script>
